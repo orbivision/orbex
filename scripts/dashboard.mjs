@@ -141,14 +141,14 @@ function throughput() {
     for (const [k, j] of [['opened', 0], ['closed', 1]]) {
       const v = w[k]; if (!v) continue;
       const h = (v / max) * plotH;
-      s += `<path class="s${j + 1}" d="${bar(x0 + j * (bw + 2), T + plotH - h, bw, h)}"><title>Week of ${short(w.t)}: ${v} ${k}</title></path>`;
+      s += `<path class="${j ? 's1' : 's2'}" d="${bar(x0 + j * (bw + 2), T + plotH - h, bw, h)}"><title>Week of ${short(w.t)}: ${v} ${k}</title></path>`;
     }
     if (i % 2 === 0) s += `<text class="axis" x="${L + i * slot + slot / 2}" y="${H - 8}" text-anchor="middle">${short(w.t)}</text>`;
   });
   s += `<line class="base" x1="${L}" x2="${W - 8}" y1="${T + plotH}" y2="${T + plotH}"/>`;
   const tot = weeks.reduce((a, w) => ({ o: a.o + w.opened, c: a.c + w.closed }), { o: 0, c: 0 });
   return `<figure><figcaption><h3>Throughput</h3><p>Projects opened and closed per week, last ${WEEKS} weeks — ${tot.o} opened, ${tot.c} closed.</p>
-    <ul class="legend"><li><i class="s1"></i>Opened</li><li><i class="s2"></i>Closed</li></ul></figcaption>
+    <ul class="legend"><li><i class="s2"></i>Opened</li><li><i class="s1"></i>Closed</li></ul></figcaption>
     <div class="plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Projects opened and closed per week">${s}</svg></div>
     ${tableView(['Week of', 'Opened', 'Closed'], weeks.map((w) => [fmt(w.t), w.opened, w.closed]))}</figure>`;
 }
