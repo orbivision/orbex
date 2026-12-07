@@ -16,4 +16,4 @@
 # This repo declares neither: it is a workspace that governs nothing but itself, which is a
 # valid state and the one the checks treat as "absent" rather than "broken".
 
-lifecycle: o-next, o-plan, o-ship
+lifecycle: o-next, o-plan, o-implement, o-ship

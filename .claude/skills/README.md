@@ -34,11 +34,12 @@ of better.
 Write the traps, not just the steps. The steps are usually obvious in hindsight; the reason the
 obvious thing fails is not.
 
-## The six here
+## The seven here
 
 | | |
 |---|---|
 | [`o-plan`](o-plan/SKILL.md) | Start a numbered project; stop for approval before touching code |
+| [`o-implement`](o-implement/SKILL.md) | Carry an approved plan to its next hand-off; re-check, batch and hand over the user's steps once |
 | [`o-next`](o-next/SKILL.md) | One prioritized view across projects, backlog, Issues and overdue memory |
 | [`o-dashboard`](o-dashboard/SKILL.md) | Generate and open the progress dashboard — throughput, cycle time, timeline — rebuilt every time |
 | [`o-ship`](o-ship/SKILL.md) | Verify it shipped, log what the plan got wrong, reconcile memory, close out |

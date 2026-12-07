@@ -41,8 +41,12 @@ different class of mistake:
 |---|---|
 | **Goal** | What this accomplishes and why. If it can't be stated in a paragraph, the scope is wrong. |
 | **Current State** | The relevant existing code, config, and deployment state — **verified, not remembered.** Fetch/pull first; these repos are developed on more than one laptop. |
-| **Implementation Steps** | Numbered, specific, one action per step. Mark which steps are the user's — anything behind a UI, a 2FA prompt, or credentials an agent does not hold. |
+| **Implementation Steps** | Numbered, specific, one action per step. Mark which steps are the user's (👤) — anything behind a UI, a 2FA prompt, or credentials an agent does not hold. **Group the 👤 steps** where the order allows, and say what each one depends on, so they can be handed over in as few batches as possible. |
 | **Key Differences / Risks** | The non-obvious things that could bite. This is the highest-value section and the one most worth over-writing. |
+
+**Add a "Decisions needed" section**, before the steps, whenever any choice is still open —
+each one numbered, with the options and your recommendation. Asking them all up front gets them
+settled in one answer; discovering them one at a time mid-execution is a round trip each.
 
 ## 3. Stop
 
@@ -65,6 +69,10 @@ node scripts/build-project-index.mjs
 
 ## While executing
 
+- **`/o-implement` carries the plan to its hand-offs**: it runs what the agent can do, then
+  re-checks and batches the 👤 steps into one hand-off.
+- **Every project keeps an execution log**, however small — the approval, what ran, what
+  changed. A project that left no log left nothing to learn from.
 - **Update the plan as you go.** Deviations, corrections, and things that turned out wrong get
   appended — never edited out. A plan whose history has been tidied away is worth much less
   later, and "step 1 was wrong twice" is exactly the kind of thing worth keeping — a step the
@@ -72,6 +80,9 @@ node scripts/build-project-index.mjs
 - **Verify with evidence, not vibes.** Prefer a measurement to an assertion: the emitted
   bundle, a live HTTP check, a count that matches the source.
 - **Run the tests.** If the workspace has a skill covering which suite applies to what, use it.
+- **Docs describe what's true now.** Anything written into docs, skills or memory while the
+  plan is unfinished describes the current state, not the planned end state. A blocked plan can
+  sit for weeks, and every reader in between is misled.
 - Close out with `/o-ship`.
 
 ## Conventions
