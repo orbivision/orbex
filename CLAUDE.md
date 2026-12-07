@@ -29,7 +29,7 @@ as a fact is ignored, and a fact written as a procedure is never read.
 
 ## The loop
 
-**`/o-plan` → work → `/o-ship`**, with **`/o-next`** choosing what enters it and **`/o-doctor`**
+**`/o-plan` → `/o-implement` → `/o-ship`**, with **`/o-next`** choosing what enters it and **`/o-doctor`**
 underneath, checking that the machinery is actually wired up.
 
 The one hard rule is in `/o-plan`: **nothing gets built before an approved plan exists.** A plan

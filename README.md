@@ -89,6 +89,7 @@ always have — and start with `/o-plan`. [`CLAUDE.md`](CLAUDE.md) here is the f
 | | |
 |---|---|
 | [`o-plan`](.claude/skills/o-plan/SKILL.md) | Start a numbered project and **stop for approval** before touching code |
+| [`o-implement`](.claude/skills/o-implement/SKILL.md) | Run an approved plan to its next hand-off, then hand over the user's steps **once**, re-checked and paste-safe |
 | [`o-next`](.claude/skills/o-next/SKILL.md) | Merge projects, backlog, GitHub Issues and overdue memory into one prioritized view |
 | [`o-dashboard`](.claude/skills/o-dashboard/SKILL.md) | Generate the [progress dashboard](#progress-dashboard) and open it in the browser |
 | [`o-ship`](.claude/skills/o-ship/SKILL.md) | Verify it actually shipped, log what the plan got wrong, reconcile memory, close out |
