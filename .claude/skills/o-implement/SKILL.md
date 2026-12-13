@@ -39,6 +39,14 @@ A 👤 step may move into an earlier batch than the plan put it **only if it is 
 reversible** — checking a setting, yes; turning on something billed or hard to undo, no. That
 stays where the plan put it, or becomes a question.
 
+**A step's label is a claim, not a fact — probe it before sorting.** A step the plan calls
+agent work is only agent work if the agent can actually do it: write access to the paths it
+touches, the credentials it needs, a privilege that doesn't prompt for a password. Check that
+read-only now, the same way step 4 re-probes 👤 steps. An "agent" step that turns out to need
+the user, discovered *after* the hand-off, costs a whole extra round trip; discovered here, it
+just joins the batch. The same goes for the facts a recorded decision rested on: if one is
+wrong, correct the step when the fix only narrows what was decided, and ask when it changes it.
+
 Append the partition to the log, so the next session resumes from it rather than re-deriving it.
 
 ## 3. Run the agent steps
@@ -124,3 +132,7 @@ Examples of the mechanism, not a complete list — a workspace will have its own
 - **A step its own log has since corrected.** See step 2: the log wins.
 - **The account isn't the one the plan says.** Probe `whoami` (or the equivalent) rather than
   trusting a name written in Current State.
+- **A status read at the wrong scope.** Something "inactive", "unused" or "disabled" at one
+  level (a whole fleet, a network, an org) can still be in use at a level below it (one host,
+  one site, one project). Before a step removes or changes it, check every scope it can be
+  enabled at.
