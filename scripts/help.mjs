@@ -22,7 +22,8 @@
 //
 // Problems are WARNINGS, printed, never fatal: help that refuses to print helps no one.
 
-import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { lifecycleNames, skillDirs } from './lib/skills.mjs';
 import path from 'node:path';
 import { resolveWorkspace, readMarker, MARKER } from './lib/workspace.mjs';
 
@@ -32,15 +33,6 @@ const SUMMARY_MAX = 100;
 
 const { root: REPO } = resolveWorkspace();
 const SKILLS = path.join(REPO, '.claude', 'skills');
-
-// Same trap as doctor.mjs's skillDirs(): a consumed skill is a SYMLINK to a directory, which
-// `withFileTypes` reports as a symlink — so statSync, which follows it, decides.
-function skillDirs() {
-  if (!existsSync(SKILLS)) return [];
-  return readdirSync(SKILLS)
-    .filter((n) => { try { return statSync(path.join(SKILLS, n)).isDirectory(); } catch { return false; } })
-    .sort();
-}
 
 function description(dir) {
   let src;
@@ -58,14 +50,14 @@ function summarize(desc) {
 
 const warnings = [];
 const skills = new Map();
-for (const dir of skillDirs()) {
+for (const dir of skillDirs(REPO)) {
   const desc = description(dir);
   if (!desc) warnings.push(`${dir}: no description in SKILL.md frontmatter`);
   skills.set(dir, desc ? summarize(desc) : '(no description)');
 }
 
 const declared = readMarker(REPO).lifecycle;
-const order = declared ? declared.split(',').map((s) => s.trim()).filter(Boolean) : [];
+const order = lifecycleNames(declared);
 for (const n of order) {
   if (!skills.has(n)) warnings.push(`lifecycle: lists ${n}, but there is no .claude/skills/${n}`);
 }

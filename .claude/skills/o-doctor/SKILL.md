@@ -1,6 +1,6 @@
 ---
 name: o-doctor
-description: Reconcile this workspace against reality — symlinks resolve, memory is wired to the right slug, the project index is current, plan frontmatter is valid, no stale absolute paths, no backlog line duplicating a live project, MEMORY.md matches its files, and every memory declares its volatility. Use at the start of a session, after moving or re-cloning the repo, on a new machine, when memory or a skill seems to be missing, or when something feels out of sync. At the start of a work session, before trusting the workspace. After the clone moves, after a rename, or on a second machine. When project memory seems to be missing, when a skill doesn't load, or when the project index looks wrong. Before committing a batch of plan/memory changes.
+description: Reconcile this workspace against reality — symlinks resolve, lifecycle skills exist, memory is wired to the right slug, the project index is current, plan frontmatter is valid, no stale absolute paths, no backlog line duplicating a live project, MEMORY.md matches its files, and every memory declares its volatility. Use at the start of a session, after moving or re-cloning the repo, on a new machine, when memory or a skill seems to be missing, or when something feels out of sync. At the start of a work session, before trusting the workspace. After the clone moves, after a rename, or on a second machine. When project memory seems to be missing, when a skill doesn't load, or when the project index looks wrong. Before committing a batch of plan/memory changes.
 ---
 
 # Workspace doctor
@@ -11,7 +11,23 @@ node scripts/doctor.mjs
 
 `--json` for a machine-readable report, `--only <id>` to run one check.
 
-**Exit 0 means every check passed. Exit 1 means at least one finding.**
+Run the full doctor for an installed workspace. Use `--only lifecycle` to check the
+optional comma-separated list in `.orbex-workspace`. Fix misspellings in the marker
+or restore missing skill files.
+
+For data fixtures without host setup, run this from the Orbex repository root.
+
+```bash
+ORBEX_WORKSPACE=examples/sample-workspace node scripts/doctor.mjs --data-only
+```
+
+This checks lifecycle entries, the project index, frontmatter, paths, backlog,
+memory index, volatility and inbox. It uses the index builder alongside doctor.
+The report lists skipped checks. JSON adds `mode: "data-only"` and `skipped`.
+Keep the full command in session hooks.
+
+**Exit 0 means every selected check passed. Exit 1 means at least one finding.
+Exit 2 indicates an invalid check selection, including a host check with --data-only.**
 
 Since ORBI-67 this **runs automatically at session start** via a `SessionStart` hook
 (`scripts/hooks/session-start.mjs`), which is silent when clean. That covers sessions started
@@ -35,6 +51,7 @@ checker is worse than no checker.** Prefer a false alarm to a silent pass.
 
 | id | Catches |
 |---|---|
+| `lifecycle` | Each declared name must resolve to a skill directory with a readable `SKILL.md`. Linked skills work. |
 | `symlinks` | the ecosystem root doc, `AGENTS.md`, and every personal skill link — `~/.claude/skills/<name>` always, plus Codex's `~/.agents/skills/<name>` **only when Codex is set up on this machine**. Checks each one **resolves**, not merely exists, and lands inside this repo |
 | `codex-skills` | `.agents/skills/<name>` missing, dangling, or — the ORBI-79 defect — a real directory instead of a symlink, i.e. a second copy that will drift. Also an entry there with no `.claude/skills/` counterpart. **Unconditional**, unlike the global links: this is repo state |
 | `hooks` | `.claude/settings.json` and `.codex/hooks.json` registering different commands, or either naming a `scripts/hooks/` file that doesn't exist |
