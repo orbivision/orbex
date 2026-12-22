@@ -3,6 +3,7 @@
 //
 //   node scripts/doctor.mjs              # human-readable report
 //   node scripts/doctor.mjs --json       # machine-readable (for a SessionStart hook)
+//   node scripts/doctor.mjs --data-only  # validate workspace data without host setup
 //   node scripts/doctor.mjs --only <id>  # run one check: see CHECKS below for ids
 //
 // ONE SEVERITY TIER, on purpose (ORBI-66). Every finding fails the run. There is no
@@ -23,6 +24,8 @@
 import { readFileSync, existsSync, readdirSync, lstatSync, realpathSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { lifecycleNames, skillDirs } from './lib/skills.mjs';
 import path from 'node:path';
 import { resolveWorkspace, resolveEcosystemRoot, readMarker, projectKey, projectDirRe } from './lib/workspace.mjs';
 
@@ -107,22 +110,6 @@ function readlinkSafe(p) {
   }
 }
 
-function skillDirs() {
-  const dir = path.join(REPO, '.claude', 'skills');
-  if (!existsSync(dir)) return [];
-  // `withFileTypes` reports a SYMLINK to a directory as a symlink, not a directory — so a
-  // filter on isDirectory() alone silently drops every skill a workspace consumes from the
-  // machinery repo, and the codex-skills check then reports those as Codex-only copies.
-  // Found the moment the split went live (ORBI-81). statSync follows the link.
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((d) => {
-      if (d.isDirectory()) return true;
-      if (!d.isSymbolicLink()) return false;
-      try { return statSync(path.join(dir, d.name)).isDirectory(); } catch { return false; }
-    })
-    .map((d) => d.name);
-}
-
 // Is Codex set up on THIS machine? (ORBI-79)
 //
 // This gate exists because of the one-severity-tier rule. The project tree is repo state and
@@ -191,6 +178,32 @@ const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && 
 
 const CHECKS = [
   {
+    id: 'lifecycle',
+    data: true,
+    run() {
+      const names = lifecycleNames(readMarker(REPO).lifecycle);
+      if (!names.length) return { findings: [], summary: 'no lifecycle declared' };
+      const dirs = new Set(skillDirs(REPO));
+      const findings = [];
+      for (const name of names) {
+        const file = `.claude/skills/${name}/SKILL.md`;
+        if (!dirs.has(name)) {
+          findings.push(`${MARKER_NAME} lifecycle: ${name} is missing or dangling (expected ${file})`);
+          continue;
+        }
+        try {
+          const target = path.join(REPO, file);
+          if (!statSync(target).isFile()) throw new Error('not a regular file');
+          readFileSync(target);
+        } catch (e) {
+          findings.push(`${MARKER_NAME} lifecycle: cannot read ${file} (${e.code || e.message})`);
+        }
+      }
+      return { findings, summary: `${names.length} lifecycle entries checked` };
+    },
+  },
+
+  {
     id: 'symlinks',
     // The portable-context contract: orbi/CLAUDE.md, AGENTS.md and every skill are symlinks
     // INTO this repo, so all of it travels between machines. Skill links are discovered by
@@ -202,7 +215,7 @@ const CHECKS = [
     // whole lesson of ORBI-79.
     run() {
       const findings = [];
-      const skills = skillDirs();
+      const skills = skillDirs(REPO);
       if (ORBI_MISSING) {
         findings.push(`${MARKER_NAME} declares ecosystem_root ${ORBI}, which does not exist on this machine`);
       }
@@ -251,7 +264,7 @@ const CHECKS = [
     run() {
       const findings = [];
       const dir = path.join(REPO, '.agents', 'skills');
-      const want = skillDirs();
+      const want = skillDirs(REPO);
       // Nothing to link is not a defect: a workspace may carry no skills of its own and rely
       // entirely on the ones the machinery repo provides. Demanding the directory anyway made
       // a freshly-created workspace red on its first doctor run (ORBI-81).
@@ -384,14 +397,22 @@ const CHECKS = [
 
   {
     id: 'index',
+    data: true,
     // Reuse, don't reimplement: build-project-index.mjs already has a --check mode.
     // Every generator gets a verify mode and the doctor just runs all of them.
     run() {
       const projects = contentState('projects');
       if (projects.absent) return { findings: [], summary: 'no projects/ in this workspace' };
       try {
-        execFileSync(process.execPath, [path.join(REPO, 'scripts', 'build-project-index.mjs'), '--check'],
-          { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+        // A data fixture has no scripts of its own. Pin the builder to the
+        // resolved workspace even when the caller is in the parent checkout.
+        const builder = dataOnly
+          ? fileURLToPath(new URL('./build-project-index.mjs', import.meta.url))
+          : path.join(REPO, 'scripts', 'build-project-index.mjs');
+        execFileSync(process.execPath, [builder, '--check'], {
+          env: { ...process.env, ORBEX_WORKSPACE: REPO },
+          encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+        });
         return { findings: [], summary: 'projects/README.md up to date' };
       } catch (e) {
         const msg = (e.stderr || e.stdout || String(e)).trim().split('\n')[0];
@@ -402,6 +423,7 @@ const CHECKS = [
 
   {
     id: 'frontmatter',
+    data: true,
     run() {
       const findings = [];
       if (KEY.error) findings.push(KEY.error);
@@ -432,6 +454,7 @@ const CHECKS = [
 
   {
     id: 'paths',
+    data: true,
     // ORBI-65 defect 1: the clone moved and stranded every written-down path, including
     // every command in the new-machine setup. That was PROSE, not config, which is why this
     // scans markdown too.
@@ -563,6 +586,7 @@ const CHECKS = [
 
   {
     id: 'backlog',
+    data: true,
     // NOTE: this is the INVERSE of what projects/ORBI-65/orbi-claude-roadmap.md proposed.
     // That spec said "flag backlog items naming a project that is now done" — measured
     // against the real BACKLOG.md that fires on ~10 lines, all of them legitimate
@@ -599,6 +623,7 @@ const CHECKS = [
 
   {
     id: 'memory-index',
+    data: true,
     // MEMORY.md is the index loaded into context each session. A file with no row is
     // invisible; a row with no file is a promise of a fact that isn't there.
     //
@@ -634,6 +659,7 @@ const CHECKS = [
 
   {
     id: 'memory-volatility',
+    data: true,
     // ORBI-74. SCHEMA ONLY — deliberately does NOT flag a memory as overdue for review.
     //
     // A stale-review finding cannot be fixed now: re-verifying a fact against a live system
@@ -685,6 +711,7 @@ const CHECKS = [
 
   {
     id: 'inbox',
+    data: true,
     // ORBI-92. inbox/ holds one captured item per file (the GitHub Issue's twin, in git), and
     // next.mjs titles each from its `# ` line. A file without one still lists — under its
     // filename, so it can't hide — but an unreadable title is fixable in seconds, which is the
@@ -709,12 +736,23 @@ const CHECKS = [
 // ---- run ---------------------------------------------------------------------
 
 const argv = process.argv.slice(2);
+const dataOnly = argv.includes('--data-only');
+if (argv.indexOf('--only') !== argv.lastIndexOf('--only')) {
+  console.error('specify --only once');
+  process.exit(2);
+}
 const only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1] : null;
-if (only && !CHECKS.some((c) => c.id === only)) {
+if (argv.includes('--only') && !CHECKS.some((c) => c.id === only)) {
   console.error(`unknown check "${only}" — try: ${CHECKS.map((c) => c.id).join(', ')}`);
   process.exit(2);
 }
-const selected = only ? CHECKS.filter((c) => c.id === only) : CHECKS;
+const eligible = dataOnly ? CHECKS.filter((c) => c.data) : CHECKS;
+if (only && !eligible.some((c) => c.id === only)) {
+  console.error(`--only ${only} is incompatible with --data-only`);
+  process.exit(2);
+}
+const selected = only ? eligible.filter((c) => c.id === only) : eligible;
+const skipped = dataOnly ? CHECKS.filter((c) => !selected.includes(c)).map((c) => c.id) : [];
 
 const results = selected.map((c) => {
   try {
@@ -731,6 +769,7 @@ const total = results.reduce((n, r) => n + r.findings.length, 0);
 
 if (argv.includes('--json')) {
   console.log(JSON.stringify({
+    ...(dataOnly ? { mode: 'data-only', skipped } : {}),
     repo: REPO, repoResolvedBy: REPO_HOW,
     ecosystemRoot: ORBI, ecosystemResolvedBy: ORBI_HOW,
     ok: total === 0, findings: total, checks: results,
@@ -748,6 +787,7 @@ const L = ['', 'ORBEX WORKSPACE DOCTOR', '='.repeat(60),
   `             via ${REPO_HOW}`,
   `  ecosystem  ${ORBI ?? '(none)'}  (${ORBI_HOW})`,
   '-'.repeat(60)];
+if (dataOnly) L.push('  DATA ONLY — host setup unchecked', `  skipped: ${skipped.join(', ')}`, '');
 for (const r of results) {
   const bad = r.findings.length > 0;
   L.push(`  ${(bad ? 'FAIL' : 'ok').padEnd(5)} ${r.id.padEnd(w)}  ${bad ? '' : r.summary}`);

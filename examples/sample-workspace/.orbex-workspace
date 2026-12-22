@@ -3,4 +3,6 @@
 #
 # Try it from the orbex repo root:
 #   ORBEX_WORKSPACE=examples/sample-workspace node scripts/dashboard.mjs --no-gh --open
+#   ORBEX_WORKSPACE=examples/sample-workspace node scripts/doctor.mjs --data-only
+# This fixture omits host setup. Full doctor checks are for installed workspaces.
 key: DEMO

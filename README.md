@@ -45,7 +45,7 @@ Orbex keeps them apart, and gives each one a home that a session can find automa
   skill into the personal skills directory, making the names available everywhere.
 - **A doctor.** `node scripts/doctor.mjs` checks that all of the above is actually wired up —
   symlinks that *resolve* rather than merely exist, memory at the right slug, a current index,
-  valid frontmatter, no stale absolute paths.
+  valid frontmatter, readable lifecycle skills and no stale absolute paths.
 - **Three lifecycle hooks** that run the doctor at session start, warn when you're behind
   `origin`, and warn about uncommitted memory when a turn ends.
 - **A progress dashboard.** `node scripts/dashboard.mjs --open` writes a static page of what's in
@@ -125,6 +125,19 @@ fabricated workspace you can render yourself:
 ```bash
 ORBEX_WORKSPACE=examples/sample-workspace node scripts/dashboard.mjs --no-gh --open
 ```
+
+The sample contains project data without a host installation. From the repo root,
+check its data with the parent scripts. From inside `examples/sample-workspace`,
+run `node ../../scripts/doctor.mjs --data-only` instead.
+
+```bash
+ORBEX_WORKSPACE=examples/sample-workspace node scripts/doctor.mjs --data-only
+```
+
+The report lists skipped checks. Add `--json` to get `mode` and `skipped` fields.
+For an installed workspace, run `node scripts/doctor.mjs` from its root to check
+host setup too. Use `--only lifecycle` to diagnose a misspelled skill in the
+optional `lifecycle:` list. Each name needs a readable `.claude/skills/<name>/SKILL.md`.
 
 Want it open in a tab and refreshing itself? [orbex-dashboard](https://github.com/orbivision/orbex-dashboard)
 is an optional add-on that serves the same picture as a live local web app, built from the same two producers.
